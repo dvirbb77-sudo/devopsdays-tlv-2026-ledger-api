@@ -176,3 +176,77 @@ test_allow_no_critical_vulnerabilities_staging if {
 		],
 	}
 }
+
+# PROD: no release-approval -> deny
+prod_base_input := {
+	"stage": "PROD",
+	"expected_tree": "abc123",
+	"evidence": [
+		{
+			"kind": "build-identity",
+			"verified": true,
+			"predicate": {"signatureVerified": true, "tree": "abc123"},
+		},
+		{"kind": "unit-test", "verified": true, "predicate": {"failed": 0}},
+		{
+			"kind": "security-scan",
+			"verified": true,
+			"predicate": {"critical": 0, "high": 0},
+		},
+		{
+			"kind": "release-approval",
+			"verified": true,
+			"predicate": {"approver": "Rita Release-Manager", "role": "Release Manager", "ticket": "CHG0012345"},
+		},
+	],
+}
+
+test_deny_no_release_approval_prod if {
+	deny["no verified release-approval evidence"] with input as {
+		"stage": "PROD",
+		"expected_tree": "abc123",
+		"evidence": [
+			{
+				"kind": "build-identity",
+				"verified": true,
+				"predicate": {"signatureVerified": true, "tree": "abc123"},
+			},
+			{"kind": "unit-test", "verified": true, "predicate": {"failed": 0}},
+			{
+				"kind": "security-scan",
+				"verified": true,
+				"predicate": {"critical": 0, "high": 0},
+			},
+		],
+	}
+}
+
+test_deny_wrong_role_prod if {
+	wrong_role_input := {
+		"stage": "PROD",
+		"expected_tree": "abc123",
+		"evidence": [
+			{
+				"kind": "build-identity",
+				"verified": true,
+				"predicate": {"signatureVerified": true, "tree": "abc123"},
+			},
+			{"kind": "unit-test", "verified": true, "predicate": {"failed": 0}},
+			{
+				"kind": "security-scan",
+				"verified": true,
+				"predicate": {"critical": 0, "high": 0},
+			},
+			{
+				"kind": "release-approval",
+				"verified": true,
+				"predicate": {"approver": "Dave Developer", "role": "Developer", "ticket": "CHG0099999"},
+			},
+		],
+	}
+	not allow with input as wrong_role_input
+}
+
+test_allow_release_manager_prod if {
+	allow with input as prod_base_input
+}
